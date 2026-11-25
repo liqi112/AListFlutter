@@ -62,16 +62,21 @@ jobs:
           name: "AList"
           path: "${{ github.workspace }}/android/app/libs/*.aar"
 
-      - name: Init Signature
+      - name: Init Signature (自动生成临时签名)
         run: |
-          touch local.properties
           cd android
-          echo ALIAS_NAME='${{ secrets.ALIAS_NAME }}' >> local.properties
-          echo ALIAS_PASSWORD='${{ secrets.ALIAS_PASSWORD }}' >> local.properties
-          echo KEY_PASSWORD='${{ secrets.KEY_PASSWORD }}' >> local.properties
-          echo KEY_PATH='./key.jks' >> local.properties
-          # 从Secrets读取无换行符Base64解码, 然后保存到到app/key.jks
-          echo ${{ secrets.KEY_STORE }} | base64 --decode > $GITHUB_WORKSPACE/android/app/key.jks
+          keytool -genkeypair -v \
+            -keystore app/key.jks \
+            -alias alistflutter \
+            -keyalg RSA -keysize 2048 -validity 10950 \
+            -storepass alistflutter123 -keypass alistflutter123 \
+            -dname "CN=AListFlutter Local, O=Local, C=CN"
+          {
+            echo "ALIAS_NAME=alistflutter"
+            echo "ALIAS_PASSWORD=alistflutter123"
+            echo "KEY_PASSWORD=alistflutter123"
+            echo "KEY_PATH=./key.jks"
+          } > local.properties
 
       - uses: subosito/flutter-action@v2
         with:
